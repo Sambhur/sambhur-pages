@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="da">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="referrer" content="no-referrer" />
+		<meta
+			http-equiv="Content-Security-Policy"
+			content="default-src 'none'; script-src 'sha256-/00rbR3vTDaBiaz4JkkuHeHpMu0pSJrNLsmqTtpR0PE='; style-src 'unsafe-inline'"
+		/>
+		<title>Sambhur · Bank</title>
+		<style>
+			body {
+				font: 17px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+				max-width: 34rem;
+				margin: 4rem auto;
+				padding: 0 1.5rem;
+				color: #1f2a44;
+				background: #f3f4f8;
+			}
+			h1 {
+				font-size: 1.5rem;
+			}
+			a.button {
+				display: inline-block;
+				padding: 0.6rem 1.2rem;
+				border-radius: 999px;
+				background: #34558b;
+				color: #fff;
+				text-decoration: none;
+			}
+			code {
+				word-break: break-all;
+				background: #fff;
+				padding: 0.2rem 0.4rem;
+				border-radius: 0.3rem;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>Sambhur</h1>
+		<p id="message">Sender dig tilbage til Sambhur …</p>
+		<p id="next"></p>
+		<script>
+			// The bank sends the user here after MitID, with ?code=…&state=… (or ?error=…). The state starts with the
+			// address of the user's own Sambhur, base64url-encoded, put there by Sambhur's server. This page sends
+			// code and state on to that address and nowhere else: only localhost, 127.0.0.1, addresses on the home
+			// network and *.sambhur.com are allowed. Nothing is stored, logged or sent anywhere else.
+			(function () {
+				var query = new URLSearchParams(location.search);
+				var state = query.get('state') || '';
+				var message = document.getElementById('message');
+				var next = document.getElementById('next');
+				function allowed(origin) {
+					try {
+						var url = new URL(origin);
+						if (url.origin !== origin) return false;
+						var host = url.hostname;
+						if (url.protocol === 'https:' && (host === 'sambhur.com' || host.endsWith('.sambhur.com')))
+							return true;
+						if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+						return (
+							host === 'localhost' ||
+							host === '127.0.0.1' ||
+							host.endsWith('.local') ||
+							/^10\./.test(host) ||
+							/^192\.168\./.test(host) ||
+							/^172\.(1[6-9]|2\d|3[01])\./.test(host)
+						);
+					} catch (e) {
+						return false;
+					}
+				}
+				var origin = '';
+				try {
+					var part = state.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+					origin = atob(part + '==='.slice((part.length + 3) % 4));
+				} catch (e) {
+					origin = '';
+				}
+				if (!allowed(origin)) {
+					message.textContent =
+						'Banken sendte dig hertil, men det er ikke til at se, hvilken Sambhur du kom fra. Gå tilbage til Sambhur og prøv igen.';
+					return;
+				}
+				var target = new URL('/bank/callback', origin);
+				['code', 'state', 'error', 'error_description'].forEach(function (name) {
+					if (query.has(name)) target.searchParams.set(name, query.get(name));
+				});
+				var link = document.createElement('a');
+				link.className = 'button';
+				link.href = target.href;
+				link.textContent = 'Fortsæt til Sambhur';
+				next.appendChild(link);
+				location.replace(target.href);
+			})();
+		</script>
+	</body>
+</html>
