@@ -8,3 +8,9 @@ The static pages served at **https://app.sambhur.com** with GitHub Pages.
 The source lives in the main repository under `pages/`; copy changes from there. The repository must be public for GitHub Pages on the free plan; nothing in it is secret.
 
 DNS at Hostpoint: a `CNAME` record `app` → `sambhur.github.io.`
+
+The content security policy in `bank/callback.html` allows the page's script by its SHA-256 hash, so any change to the script (formatting too) needs a new hash:
+
+```bash
+python3 -c "import re,hashlib,base64;s=open('bank/callback.html').read();print(base64.b64encode(hashlib.sha256(re.search(r'<script>(.*?)</script>',s,re.S).group(1).encode()).digest()).decode())"
+```
